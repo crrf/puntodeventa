@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+
+{% block title %}Reportes{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4"><i class="fas fa-chart-bar me-2"></i>Reportes y Estadísticas</h2>
+
+    <!-- Tarjetas de resumen -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Valor del Inventario</h6>
+                            <h3 id="valor-compra" class="mb-0">$0</h3>
+                            <small>Costo de compra</small>
+                        </div>
+                        <i class="fas fa-dollar-sign fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Valor de Venta</h6>
+                            <h3 id="valor-venta" class="mb-0">$0</h3>
+                            <small>Precio de venta</small>
+                        </div>
+                        <i class="fas fa-tags fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title">Ganancia Potencial</h6>
+                            <h3 id="ganancia" class="mb-0">$0</h3>
+                            <small>Si se vende todo</small>
+                        </div>
+                        <i class="fas fa-chart-line fa-3x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Selector de período -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-auto">
+                    <label for="periodo" class="form-label mb-0">Período:</label>
+                </div>
+                <div class="col-auto">
+                    <select class="form-select" id="periodo" onchange="cargarProductosMasVendidos()">
+                        <option value="semana">Última Semana</option>
+                        <option value="mes" selected>Último Mes</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Productos más vendidos -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0"><i class="fas fa-trophy me-2"></i>Productos Más Vendidos</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="tabla-mas-vendidos">
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Código</th>
+                                    <th>Cantidad</th>
+                                    <th>Ingresos</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="4" class="text-center">Cargando datos...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Productos con stock bajo -->
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Productos con Stock Bajo</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="tabla-stock-bajo">
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Código</th>
+                                    <th>Stock Actual</th>
+                                    <th>Stock Mínimo</th>
+                                    <th>Faltante</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="5" class="text-center">Cargando datos...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráfico de ventas -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Tendencia de Ventas</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="grafico-ventas" style="height: 300px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Cargar datos iniciales
+$(document).ready(function() {
+    cargarValoresInventario();
+    cargarProductosMasVendidos();
+    cargarStockBajo();
+    cargarTendenciaVentas();
+});
+
+// Función para cargar valores del inventario
+function cargarValoresInventario() {
+    fetch('/api/reportes/valor-inventario')
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('valor-compra').textContent = '$' + data.valor_compra.toFixed(2);
+            document.getElementById('valor-venta').textContent = '$' + data.valor_venta.toFixed(2);
+            document.getElementById('ganancia').textContent = '$' + data.ganancia_potencial.toFixed(2);
+        });
+}
+
+// Función para cargar productos más vendidos
+function cargarProductosMasVendidos() {
+    const periodo = document.getElementById('periodo').value;
+    
+    fetch(`/api/reportes/productos-mas-vendidos?periodo=${periodo}`)
+        .then(response => response.json())
+        .then(data => {
+            const tbody = document.querySelector('#tabla-mas-vendidos tbody');
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center">No hay ventas en este período</td></tr>';
+                return;
+            }
+            
+            let html = '';
+            data.forEach(item => {
+                html += `
+                    <tr>
+                        <td>${item.nombre}</td>
+                        <td>${item.codigo}</td>
+                        <td>${item.cantidad}</td>
+                        <td>$${item.ingresos.toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        });
+}
+
+// Función para cargar productos con stock bajo
+function cargarStockBajo() {
+    fetch('/api/reportes/stock-bajo')
+        .then(response => response.json())
+        .then(data => {
+            const tbody = document.querySelector('#tabla-stock-bajo tbody');
+            
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-success">¡Todo el stock está en niveles óptimos!</td></tr>';
+                return;
+            }
+            
+            let html = '';
+            data.forEach(item => {
+                html += `
+                    <tr class="table-danger">
+                        <td><strong>${item.nombre}</strong></td>
+                        <td>${item.codigo}</td>
+                        <td class="fw-bold">${item.stock_actual}</td>
+                        <td>${item.stock_minimo}</td>
+                        <td>${item.diferencia}</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        });
+}
+
+// Función para cargar tendencia de ventas
+function cargarTendenciaVentas() {
+    fetch('/api/reportes/ventas-por-dia')
+        .then(response => response.json())
+        .then(data => {
+            const ctx = document.getElementById('grafico-ventas').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.map(item => item.fecha),
+                    datasets: [{
+                        label: 'Ventas del día ($)',
+                        data: data.map(item => item.total),
+                        borderColor: 'rgb(75, 192, 192)',
+                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                        tension: 0.1,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value;
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return 'Ventas: $' + context.raw.toFixed(2);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+}
+</script>
+{% endblock %}

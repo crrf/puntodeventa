@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Productos</h2>
+    <a href="{{ url_for('nuevo_producto') }}" class="btn btn-primary">Nuevo Producto</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Nombre</th>
+                    <th>Categoría</th>
+                    <th>Stock</th>
+                    <th>Stock Mínimo</th>
+                    <th>Precio Compra</th>
+                    <th>Precio Venta</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for producto in productos %}
+                <tr class="{% if producto.stock_bajo %}table-danger{% endif %}">
+                    <td>{{ producto.codigo }}</td>
+                    <td>{{ producto.nombre }}</td>
+                    <td>{{ producto.categoria or '-' }}</td>
+                    <td>{{ producto.stock_actual }}</td>
+                    <td>{{ producto.stock_minimo }}</td>
+                    <td>${{ "%.2f"|format(producto.precio_compra) }}</td>
+                    <td>${{ "%.2f"|format(producto.precio_venta) }}</td>
+                    <td>
+                        {% if producto.stock_bajo %}
+                        <span class="badge bg-danger">Stock Bajo</span>
+                        {% else %}
+                        <span class="badge bg-success">Normal</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('editar_producto', id=producto.id) }}" 
+                           class="btn btn-sm btn-warning">Editar</a>
+                        <a href="{{ url_for('nuevo_movimiento') }}?producto={{ producto.id }}" 
+                           class="btn btn-sm btn-info">Movimiento</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

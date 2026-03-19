@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}{{ titulo }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas {% if form.tipo.data == 'entrada' %}fa-arrow-down{% else %}fa-arrow-up{% endif %} me-2"></i>
+                        {{ titulo }}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" id="movimientoForm">
+                        {{ form.hidden_tag() }}
+                        
+                        <!-- Selector de Producto -->
+                        <div class="mb-3">
+                            {{ form.producto_id.label(class="form-label") }}
+                            {{ form.producto_id(class="form-select", id="productoSelect") }}
+                            {% if form.producto_id.errors %}
+                                <div class="text-danger">
+                                    {% for error in form.producto_id.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Información del Producto (se muestra al seleccionar) -->
+                        <div class="card mb-3 bg-light" id="infoProducto" style="display: none;">
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-sm-6">
+                                        <p class="mb-1"><strong>Stock Actual:</strong></p>
+                                        <h4 class="text-primary" id="stockActual">0</h4>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <p class="mb-1"><strong>Stock Mínimo:</strong></p>
+                                        <h4 class="text-warning" id="stockMinimo">0</h4>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-sm-6">
+                                        <p class="mb-1"><strong>Precio Compra:</strong></p>
+                                        <h5 class="text-success" id="precioCompra">$0.00</h5>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <p class="mb-1"><strong>Precio Venta:</strong></p>
+                                        <h5 class="text-info" id="precioVenta">$0.00</h5>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tipo y Cantidad -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ form.tipo.label(class="form-label") }}
+                                {{ form.tipo(class="form-select", id="tipo") }}
+                                {% if form.tipo.errors %}
+                                    <div class="text-danger">
+                                        {% for error in form.tipo.errors %}
+                                            <small>{{ error }}</small>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                {{ form.cantidad.label(class="form-label") }}
+                                {{ form.cantidad(class="form-control", type="number", min="1", id="cantidad") }}
+                                {% if form.cantidad.errors %}
+                                    <div class="text-danger">
+                                        {% for error in form.cantidad.errors %}
+                                            <small>{{ error }}</small>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Precio y Fecha -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ form.precio_unitario.label(class="form-label") }}
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    {{ form.precio_unitario(class="form-control", type="number", step="0.01", min="0", id="precioUnitario") }}
+                                </div>
+                                <small class="text-muted">Dejar vacío para usar precio del producto</small>
+                                {% if form.precio_unitario.errors %}
+                                    <div class="text-danger">
+                                        {% for error in form.precio_unitario.errors %}
+                                            <small>{{ error }}</small>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                {{ form.fecha.label(class="form-label") }}
+                                {{ form.fecha(class="form-control", type="date") }}
+                                <small class="text-muted">Dejar vacío para usar fecha actual</small>
+                                {% if form.fecha.errors %}
+                                    <div class="text-danger">
+                                        {% for error in form.fecha.errors %}
+                                            <small>{{ error }}</small>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Concepto -->
+                        <div class="mb-3">
+                            {{ form.concepto.label(class="form-label") }}
+                            {{ form.concepto(class="form-control", rows="3", placeholder="Ej: Venta al cliente X, Compra a proveedor Y, Ajuste de inventario...") }}
+                            {% if form.concepto.errors %}
+                                <div class="text-danger">
+                                    {% for error in form.concepto.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Alerta de stock -->
+                        <div class="alert alert-warning" id="alertaStock" style="display: none;">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <span id="mensajeStock"></span>
+                        </div>
+
+                        <!-- Total estimado -->
+                        <div class="card mb-3 bg-success text-white" id="totalCard" style="display: none;">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">Total del Movimiento</h5>
+                                <h2 id="totalMovimiento">$0.00</h2>
+                            </div>
+                        </div>
+
+                        <!-- Botones -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('movimientos') }}" class="btn btn-secondary me-md-2">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary" id="btnGuardar">
+                                <i class="fas fa-save me-2"></i>Guardar Movimiento
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('productoSelect').addEventListener('change', function() {
+    const productoId = this.value;
+    
+    if (productoId) {
+        fetch(`/api/producto/${productoId}`)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('infoProducto').style.display = 'block';
+                document.getElementById('stockActual').textContent = data.stock_actual;
+                document.getElementById('stockMinimo').textContent = data.stock_minimo;
+                document.getElementById('precioCompra').textContent = '$' + data.precio_compra.toFixed(2);
+                document.getElementById('precioVenta').textContent = '$' + data.precio_venta.toFixed(2);
+            });
+    } else {
+        document.getElementById('infoProducto').style.display = 'none';
+    }
+});
+
+document.getElementById('tipo').addEventListener('change', validarStock);
+document.getElementById('cantidad').addEventListener('input', validarStock);
+
+function validarStock() {
+    const tipo = document.getElementById('tipo').value;
+    const cantidad = parseInt(document.getElementById('cantidad').value) || 0;
+    const stockActual = parseInt(document.getElementById('stockActual').textContent);
+    const alertaStock = document.getElementById('alertaStock');
+    const mensajeStock = document.getElementById('mensajeStock');
+    
+    if (tipo === 'salida' && cantidad > stockActual) {
+        alertaStock.style.display = 'block';
+        mensajeStock.innerHTML = `⚠️ Stock insuficiente. Stock actual: <strong>${stockActual}</strong> unidades`;
+        document.getElementById('btnGuardar').disabled = true;
+    } else {
+        alertaStock.style.display = 'none';
+        document.getElementById('btnGuardar').disabled = false;
+    }
+}
+</script>
+{% endblock %}
